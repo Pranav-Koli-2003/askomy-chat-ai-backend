@@ -10,5 +10,5 @@ urlpatterns = [
     path('system_instruction/', views.system_instruction, name='system_instruction'),
     path('new_chat/', views.new_chat, name='new_chat'),
     path('AskOmy_chat_history/', views.AskOmy_chat_history, name='AskOmy_chat_history'),
-
+    path('AskOmy_Ai/', views.AskOmy_Ai, name='AskOmy_Ai'),
 ]  

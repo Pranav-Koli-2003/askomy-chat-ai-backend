@@ -244,3 +244,74 @@ def AskOmy_chat_history(request):
         history = chat_history.objects.filter(user_chat_id=user.id, chat_history_title_id=chat_title_id)
         serializer = chat_history_serializers(history, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+
+# chat with Omy Ai and get response from google gemini api
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def AskOmy_Ai(request):
+    user = request.user
+    if request.method == 'POST':
+        chat_title_id = int(request.data.get('chat_title_id'))
+        user_prompt = request.data.get('user_prompt')
+        temperature = chat_instruction.objects.get(user_instruction_id=user.id).temperature_instruction
+        system_role = chat_instruction.objects.get(user_instruction_id=user.id).system_instruction
+
+        #add all pesefic chat hostory
+        chat = chat_history.objects.filter(user_chat_id=user.id, chat_history_title_id=chat_title_id)
+        
+
+        existing_history = []
+        for chat_role in chat:
+            existing_history.append(
+                types.Content(
+                    role="user",
+                    parts=[types.Part.from_text(text=chat_role.user_chat_prompt)]
+                )
+            )
+            existing_history.append(
+                types.Content(
+                    role="model",
+                    parts=[types.Part.from_text(text=chat_role.askomy_chat_response)]
+                )
+            )
+        existing_history.append(
+                        types.Content(
+                            role="user",
+                            parts=[types.Part.from_text(text=user_prompt)]
+                        )
+                    )
+
+        print(existing_history)
+        #process all data and send to gemini ai and get response 
+        gemini_response = client.models.generate_content_stream(
+            model="gemini-3.6-flash",
+            contents=existing_history,
+            config={
+                "temperature": temperature,
+                "system_instruction": system_role,
+            }
+        )
+
+        #send gemini response to front-end using api and save to database 
+        full_response=""
+        for chunk in gemini_response:
+            full_response += chunk.text
+            
+        serializer = chat_history_serializers(
+                data={
+                    'user_chat_id': user.id,
+                    'chat_history_title_id':chat_title_id,
+                    'user_chat_prompt' :user_prompt,
+                    'askomy_chat_response':full_response,
+                },
+                partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+
+        return Response({'askomy':full_response},status=status.HTTP_200_OK)
+
