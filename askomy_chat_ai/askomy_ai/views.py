@@ -1,3 +1,161 @@
-from django.shortcuts import render
+import os , json
 
-# Create your views here.
+from django.shortcuts import render
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.http import StreamingHttpResponse
+
+from rest_framework.decorators import api_view, permission_classes, APIView
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAdminUser, IsAuthenticatedOrReadOnly
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
+from django.contrib.auth.models import User
+
+from datetime import datetime
+
+from .models import *
+
+from .serializers import *
+
+from google import genai
+from google.genai import types
+
+from dotenv import load_dotenv
+
+
+# get .env file api key
+load_dotenv()
+
+# gemini api key use 
+
+client = genai.Client(api_key=os.getenv('GOOGLE_API_KEY_Project'))
+
+
+# login view
+
+
+def get_tokens_for_user(user):
+    """
+    Generates SimpleJWT tokens using user instance payload.
+    """
+    refresh = RefreshToken()
+    # Attach custom model fields into JWT payload
+    refresh['user_id'] = user.id
+    refresh['user_email'] = user.user_email
+    refresh['user_token'] = user.user_token
+
+    return {
+        'refresh': str(refresh),
+        'access': str(refresh.access_token),
+    }
+
+#create account using jwt token and create default ai settings for user
+
+@api_view(['POST', 'GET'])
+@permission_classes([AllowAny])
+def Create_account(request):
+    if request.method == 'POST':
+        user_name = request.data.get('user_name')
+        user_email = request.data.get('user_email')
+        user_password = request.data.get('user_password')
+
+        # check required fields
+        if not user_name or not user_email or not user_password:
+            return Response({'message': 'user_name, user_email and user_password are required.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        # check duplicate email
+        if User.objects.filter(email=user_email).exists():
+            return Response({'message': 'User email already exists.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        #create user token id
+        create_user_token_id = user_email + datetime.now().strftime("%Y%m%d%H%M%S%f")  # Unique token based on timestamp
+        # create user in auth_user (password is hashed automatically)
+        user = User.objects.create_user(
+            username=user_name,
+            email=user_email,
+            password=user_password,
+
+        )
+
+        # create default AI settings for this user
+        
+        chat_instruction.objects.create(
+            user_instruction_id=user.id,
+        )
+        chat_title.objects.create(
+            user_chat_title_id=user.id,
+        )
+
+        # JWT tokens for instant auto-login
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            'message': 'User account created successfully.',
+            'jwt_tokens': {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+            }
+        }, status=status.HTTP_201_CREATED)
+
+    return Response({'message': 'Please send a POST request with user details to create an account.'},
+                    status=status.HTTP_200_OK)
+
+
+
+# login view using jwt token
+@api_view(['POST', 'GET'])
+@permission_classes([AllowAny])
+def login_account(request):
+    if request.method == 'POST':
+        user_email = request.data.get('user_email')
+        user_password = request.data.get('user_password')
+
+        if not user_email or not user_password:
+            return Response({'message': 'user_email and user_password are required.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user = User.objects.get(email=user_email)
+        except User.DoesNotExist:
+            return Response({'message': 'User does not exist.'},
+                            status=status.HTTP_404_NOT_FOUND)
+
+        # correct way to verify the password
+        if not user.check_password(user_password):
+            return Response({'message': 'Invalid credentials.'},
+                            status=status.HTTP_401_UNAUTHORIZED)
+
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            'message': 'User logged in successfully.',
+            'jwt_tokens': {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+            }
+        }, status=status.HTTP_200_OK)
+
+    return Response({'message': 'Please send a POST request with login details.'},
+                    status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def auto_login(request):
+    user = request.user
+    if user.is_authenticated:
+        return Response({
+            'message': 'User is authenticated.',
+            'user_email': user.email,
+            'user_name': user.username,
+            'user_verified': "True",
+        }, status=status.HTTP_200_OK)
+    else:
+        return Response({'message': 'User is not authenticated.','verified': "False"},
+                        status=status.HTTP_401_UNAUTHORIZED)
