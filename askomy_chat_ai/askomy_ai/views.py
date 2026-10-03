@@ -234,3 +234,13 @@ def new_chat(request):
 
 
 
+# create chat history for user and get chat history for user
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def AskOmy_chat_history(request):
+    user = request.user
+    if request.method == 'POST':
+        chat_title_id = int(request.data.get('chat_title_id'))
+        history = chat_history.objects.filter(user_chat_id=user.id, chat_history_title_id=chat_title_id)
+        serializer = chat_history_serializers(history, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
