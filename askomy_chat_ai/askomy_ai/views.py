@@ -198,3 +198,39 @@ def system_instruction(request):
 
 
 
+
+#create new chat history for user
+@api_view(['POST', 'GET','DELETE'])
+@permission_classes([IsAuthenticated])
+def new_chat(request):
+    user = request.user
+    if request.method == 'POST':
+        chat_title_text = str(request.data.get('chat_title'))
+
+        if chat_title_text == "":
+            chat_title_text = "Greeting"
+
+        # create new chat title for this user
+        new_chat_title = chat_title.objects.create(
+            user_chat_title_id=user.id,
+            chat_title=chat_title_text
+        )
+
+        return Response({'message': 'New chat created successfully.', 'chat_title': new_chat_title.chat_title}, status=status.HTTP_201_CREATED)
+
+    if request.method == 'GET':
+        #use serializer to get all chat titles for this user
+        titles = chat_title.objects.filter(user_chat_title_id=user.id).order_by('-id')
+        serializer = chat_title_serializers(titles, many=True)  # Order by id in descending order
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    if request.method == 'DELETE':
+        chat_title_id = int(request.data.get('chat_title_id'))
+        try:
+            chat_to_delete = chat_title.objects.get(id=chat_title_id, user_chat_title_id=user.id)
+            chat_to_delete.delete()
+            return Response({'message': 'Chat title deleted successfully.'}, status=status.HTTP_200_OK)
+        except chat_title.DoesNotExist:
+            return Response({'message': 'Chat title not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+
+
