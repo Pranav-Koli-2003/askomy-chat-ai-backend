@@ -7,5 +7,6 @@ urlpatterns = [
     path('Create_account/',views.Create_account,name="Create_account"),
     path('login/',views.login_account,name="login"),
     path('verify_user/', views.auto_login, name='verify_user'),  # Used for auto-login
-
+    path('system_instruction/', views.system_instruction, name='system_instruction'),
+    
 ]

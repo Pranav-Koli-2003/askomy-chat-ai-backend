@@ -159,3 +159,42 @@ def auto_login(request):
     else:
         return Response({'message': 'User is not authenticated.','verified': "False"},
                         status=status.HTTP_401_UNAUTHORIZED)
+
+
+
+
+#update user instruction settings
+@api_view(['PUT', 'GET'])
+@permission_classes([IsAuthenticated])
+def system_instruction(request):
+    user = request.user
+    if request.method == 'PUT':
+        temperature= float(request.data.get('temperature_instruction'))
+        system = str(request.data.get('system_instruction'))
+
+        if system == "":
+            chat_instruction.objects.filter(user_instruction_id=user.id).update(
+                temperature_instruction=temperature,
+                system_instruction="You are a helpful assistant. Give accurate, concise, short summary type responses."
+            )
+            
+            
+        else:
+            chat_instruction.objects.filter(user_instruction_id=user.id).update(
+                temperature_instruction=temperature,
+                system_instruction=system
+            )
+          
+        return Response({'message': 'User instruction updated successfully.','update':'True'},
+                        status=status.HTTP_200_OK)
+
+    if request.method == 'GET':
+        try:
+            instruction_data = chat_instruction.objects.get(user_instruction_id=user.id)
+            return Response({'temperature_instruction': instruction_data.temperature_instruction, 'system_instruction': instruction_data.system_instruction}, status=status.HTTP_200_OK)
+        except chat_instruction.DoesNotExist:
+            return Response({'message': 'User instruction not found.'},
+                            status=status.HTTP_404_NOT_FOUND)
+
+
+
