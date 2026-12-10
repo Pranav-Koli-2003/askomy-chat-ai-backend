@@ -1,0 +1,20 @@
+services:
+  backend:
+    image: ghcr.io/pranav-koli-2003/askomy-chat-ai-backend:latest
+    build: ./askomy_chat_ai
+    env_file: .env
+    volumes:
+      - db-data:/data
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/pranav-koli-2003/askomy-chat-ai-frontend:latest
+    build: ../askomy-chat-ai-frontend/askomy-chat-ai
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db-data:

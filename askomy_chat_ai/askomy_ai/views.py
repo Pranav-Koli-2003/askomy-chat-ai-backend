@@ -97,6 +97,7 @@ def Create_account(request):
 
         return Response({
             'message': 'User account created successfully.',
+            'value':'True',
             'jwt_tokens': {
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
@@ -109,7 +110,7 @@ def Create_account(request):
 
 
 # login view using jwt token
-@api_view(['POST', 'GET'])
+@api_view(['POST'])
 @permission_classes([AllowAny])
 def login_account(request):
     if request.method == 'POST':
@@ -135,6 +136,9 @@ def login_account(request):
 
         return Response({
             'message': 'User logged in successfully.',
+            'user_name':user.username,
+            'user_email':user.email,
+            'value':'True',
             'jwt_tokens': {
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
@@ -147,7 +151,7 @@ def login_account(request):
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
-def auto_login(request):
+def verify_user(request):
     user = request.user
     if user.is_authenticated:
         return Response({
@@ -172,26 +176,20 @@ def system_instruction(request):
         temperature= float(request.data.get('temperature_instruction'))
         system = str(request.data.get('system_instruction'))
 
-        if system == "":
-            chat_instruction.objects.filter(user_instruction_id=user.id).update(
-                temperature_instruction=temperature,
-                system_instruction="You are a helpful assistant. Give accurate, concise, short summary type responses."
-            )
+        
+        chat_instruction.objects.filter(user_instruction_id=user.id).update(
+            temperature_instruction=temperature,
+            user_system_instruction=system
+        )
             
-            
-        else:
-            chat_instruction.objects.filter(user_instruction_id=user.id).update(
-                temperature_instruction=temperature,
-                system_instruction=system
-            )
           
-        return Response({'message': 'User instruction updated successfully.','update':'True'},
+        return Response({'message': 'User Instruction Updated Successfully.','update':'True'},
                         status=status.HTTP_200_OK)
 
     if request.method == 'GET':
         try:
             instruction_data = chat_instruction.objects.get(user_instruction_id=user.id)
-            return Response({'temperature_instruction': instruction_data.temperature_instruction, 'system_instruction': instruction_data.system_instruction}, status=status.HTTP_200_OK)
+            return Response({'temperature_instruction': instruction_data.temperature_instruction, 'system_instruction': instruction_data.user_system_instruction,}, status=status.HTTP_200_OK)
         except chat_instruction.DoesNotExist:
             return Response({'message': 'User instruction not found.'},
                             status=status.HTTP_404_NOT_FOUND)
@@ -216,7 +214,7 @@ def new_chat(request):
             chat_title=chat_title_text
         )
 
-        return Response({'message': 'New chat created successfully.', 'chat_title': new_chat_title.chat_title}, status=status.HTTP_201_CREATED)
+        return Response({'message': 'New chat created successfully.','value':'True', 'chat_title': new_chat_title.chat_title}, status=status.HTTP_201_CREATED)
 
     if request.method == 'GET':
         #use serializer to get all chat titles for this user
@@ -228,7 +226,7 @@ def new_chat(request):
         try:
             chat_to_delete = chat_title.objects.get(id=chat_title_id, user_chat_title_id=user.id)
             chat_to_delete.delete()
-            return Response({'message': 'Chat title deleted successfully.'}, status=status.HTTP_200_OK)
+            return Response({'message': 'Chat title deleted successfully.','value':'True'}, status=status.HTTP_200_OK)
         except chat_title.DoesNotExist:
             return Response({'message': 'Chat title not found.'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -258,6 +256,7 @@ def AskOmy_Ai(request):
         user_prompt = request.data.get('user_prompt')
         temperature = chat_instruction.objects.get(user_instruction_id=user.id).temperature_instruction
         system_role = chat_instruction.objects.get(user_instruction_id=user.id).system_instruction
+        user_system_role = chat_instruction.objects.get(user_instruction_id=user.id).user_system_instruction
 
         #add all pesefic chat hostory
         chat = chat_history.objects.filter(user_chat_id=user.id, chat_history_title_id=chat_title_id)
@@ -291,7 +290,7 @@ def AskOmy_Ai(request):
             contents=existing_history,
             config={
                 "temperature": temperature,
-                "system_instruction": system_role,
+                "system_instruction": system_role+" "+user_system_role,
             }
         )
 
@@ -313,5 +312,13 @@ def AskOmy_Ai(request):
         if serializer.is_valid():
             serializer.save()
 
-        return Response({'askomy':full_response},status=status.HTTP_200_OK)
+        refresh = RefreshToken.for_user(user)
+
+        return Response({
+            'askomy': full_response,
+            'jwt_tokens': {
+                'refresh': str(refresh),
+                'access': str(refresh.access_token),
+            }
+        }, status=status.HTTP_200_OK)
 
