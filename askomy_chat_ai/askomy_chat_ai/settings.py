@@ -163,6 +163,8 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:8000',
     'http://localhost:5173',
+    'https://askomy-chat-ai-frontend.vercel.app/'
+    'https://askomy-chat-ai-backend.onrender.com'
     #'https://meghakakade.pythonanywhere.com',
     # Add other allowed domains here
 ]
