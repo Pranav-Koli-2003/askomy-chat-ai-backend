@@ -158,20 +158,31 @@ SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=2),
     'REFRESH_TOKEN_LIFETIME':timedelta(days=7),
 }
-
+ALLOWED_HOSTS = [
+    "askomy-chat-ai-backend.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
 
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:8000',
     'http://localhost:5173',
-    'https://askomy-chat-ai-frontend.vercel.app/'
-    'https://askomy-chat-ai-backend.onrender.com'
+    'https://askomy-chat-ai-frontend.vercel.app/',
+
     #'https://meghakakade.pythonanywhere.com',
     # Add other allowed domains here
+]
+
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://askomy-chat-ai-frontend.vercel.app",
 ]
 
 CORS_ORIGIN_ALLOW_ALL = True
 
 # CRITICAL: Allow sending credentials (cookies) across origins
 CORS_ALLOW_CREDENTIALS = True
+
+
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_HTTPONLY = True
