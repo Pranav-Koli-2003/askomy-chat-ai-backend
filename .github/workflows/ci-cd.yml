@@ -1,4 +1,4 @@
-name: CI/CD
+name: Update / Add / CI /CD
 
 on:
   push:
