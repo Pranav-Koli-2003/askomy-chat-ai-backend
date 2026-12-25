@@ -56,6 +56,8 @@ Create a `.env` file in the project root:
 GOOGLE_API_KEY_Project=your_gemini_api_key_here
 ```
 
+> Never commit `.env` to version control. Add it to `.gitignore`.
+
 ## Django Settings
 
 Make sure `settings.py` includes:
@@ -201,5 +203,17 @@ If `system_instruction` is an empty string, it resets to the default: *"You are 
 | `chat_title` | Chat threads (`user_chat_title_id`, `chat_title`) |
 | `chat_history` | Messages (`user_chat_id`, `chat_history_title_id`, `user_chat_prompt`, `askomy_chat_response`) |
 
+## Known Issues and Improvements
 
+- **Duplicate title on signup:** `Create_account` creates an empty `chat_title` row for every new user, which will appear in the chat list. Consider removing it or giving it a default title.
+- **Unused code:** `get_tokens_for_user` and `create_user_token_id` are never used, and the referenced `user_token` field does not exist on Django's default `User`.
+- **Streaming is not exposed to the client:** the response is streamed from Gemini but fully collected before being returned. `StreamingHttpResponse` is imported but unused.
+- **Validation:** `float(...)`, `int(...)` and `str(...)` on request data can raise errors or save `"None"` when fields are missing. Validate inputs first.
+- **Ownership check:** `AskOmy_Ai` does not verify that `chat_title_id` belongs to the user.
+- **Error handling:** wrap the Gemini call in `try/except` so API failures return a clean error response.
+- **Model name:** confirm the model string (`gemini-3.6-flash`) is valid for your account, and consider moving it to settings or `.env`.
+- **Cleanup:** remove `print(existing_history)` and `from .models import *` wildcard imports in production code.
+- **Signup:** user lookup is by email but `username` must also be unique, so duplicate usernames will raise an error.
+
+## License
 
