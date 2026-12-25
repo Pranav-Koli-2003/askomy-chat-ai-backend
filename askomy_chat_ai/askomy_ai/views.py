@@ -33,7 +33,7 @@ load_dotenv()
 
 # gemini api key use 
 
-client = genai.Client(api_key=os.getenv('GOOGLE_API_KEY_Project'))
+client = genai.Client(api_key=os.getenv('GOOGLE_PROJECT_API_KEY'))
 
 
 # login view

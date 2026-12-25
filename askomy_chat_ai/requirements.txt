@@ -3,4 +3,8 @@ djangorestframework>=3.18.1
 django-cors-headers>=4.9.0
 djangorestframework-simplejwt>=5.5.1
 python-dotenv>=1.2.4
-google-genai>=2.26.0
+Django>=6.1,<6.2
+gunicorn
+whitenoise
+dj-database-url
+psycopg[binary]
